@@ -127,6 +127,23 @@ const Markdown = ({
       className={cn('prose lg:prose-xl', className)}
       remarkPlugins={remarkPlugins}
       rehypePlugins={rehypePlugins}
+      urlTransform={(url) => {
+        // Allow cart: protocol through — react-markdown's default urlTransform
+        // strips unknown protocols to "", which breaks our cart: links.
+        if (url.startsWith('cart:')) return url;
+        // Fall back to the default safe-protocol transform for everything else.
+        const safeProtocol = /^(https?|ircs?|mailto|xmpp)$/i;
+        try {
+          const colon = url.indexOf(':');
+          if (colon > 0) {
+            const protocol = url.slice(0, colon);
+            if (!safeProtocol.test(protocol)) return '';
+          }
+        } catch {
+          return '';
+        }
+        return url;
+      }}
       components={{
         ...alertComponents, // add alert components
         code(props) {
@@ -145,17 +162,41 @@ const Markdown = ({
           const element = refElements?.find((e) => e.name === name);
           if (element) {
             return <ElementRef element={element} />;
-          } else {
+          }
+
+          // Cart link: [🛒](cart:PART_NUMBER) — clicking adds the part to the
+          // Parts List sidebar by posting a window message that the Chainlit
+          // AppWrapper bridges to the backend via socket.io.
+          if (props.href?.startsWith('cart:')) {
+            const partNumber = decodeURIComponent(props.href.slice(5));
             return (
-              <a
-                {...props}
-                className="text-primary hover:underline"
-                target="_blank"
+              <span
+                role="button"
+                style={{ cursor: 'pointer', display: 'inline' }}
+                className="hover:opacity-60 transition-opacity"
+                title={`Add ${partNumber} to Parts List`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  window.postMessage(
+                    { type: 'add_to_parts_list', part_number: partNumber },
+                    '*'
+                  );
+                }}
               >
                 {children}
-              </a>
+              </span>
             );
           }
+
+          return (
+            <a
+              {...props}
+              className="text-primary hover:underline"
+              target="_blank"
+            >
+              {children}
+            </a>
+          );
         },
         img: (image: any) => {
           return (

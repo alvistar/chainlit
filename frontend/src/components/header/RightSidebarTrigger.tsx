@@ -30,7 +30,7 @@ export default function RightSidebarTrigger({ open, onToggle }: Props) {
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          <p>{open ? 'Close BOM' : 'Open BOM'}</p>
+          <p>{open ? 'Close Parts List' : 'Open Parts List'}</p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
